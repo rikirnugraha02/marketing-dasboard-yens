@@ -1,20 +1,22 @@
 import { createClient } from '@supabase/supabase-js';
 
 // Retrieve credentials from Vite env or user localStorage override
-const envUrl = import.meta.env.VITE_SUPABASE_URL;
-const envKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const envUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
+const envKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
-const localUrl = typeof window !== 'undefined' ? localStorage.getItem('yens_supabase_url') : null;
-const localKey = typeof window !== 'undefined' ? localStorage.getItem('yens_supabase_key') : null;
+const localUrl = typeof window !== 'undefined' ? (localStorage.getItem('yens_supabase_url') || '').trim() : '';
+const localKey = typeof window !== 'undefined' ? (localStorage.getItem('yens_supabase_key') || '').trim() : '';
 
 export const supabaseUrl = localUrl || envUrl || '';
 export const supabaseAnonKey = localKey || envKey || '';
+export const supabaseConfigSource = localUrl ? 'browser' : (envUrl ? 'env' : 'none');
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl && 
   supabaseAnonKey && 
   supabaseUrl.startsWith('https://') &&
-  !supabaseUrl.includes('your-project-id')
+  !supabaseUrl.includes('your-project-id') &&
+  !supabaseAnonKey.includes('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...')
 );
 
 export const supabase = isSupabaseConfigured

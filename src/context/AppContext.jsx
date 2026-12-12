@@ -118,6 +118,12 @@ export const AppProvider = ({ children }) => {
   const [selectedCampaignId, setSelectedCampaignId] = useState(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [cloudHealth, setCloudHealth] = useState({
+    status: isSupabaseConfigured ? 'checking' : 'offline', // 'offline' | 'checking' | 'connected' | 'partial' | 'error'
+    errorMsg: '',
+    tableStatus: {},
+    lastChecked: null
+  });
 
   // Sync to LocalStorage
   useEffect(() => {
@@ -158,10 +164,19 @@ export const AppProvider = ({ children }) => {
 
   // Fetch initial data from Supabase if configured
   const fetchCloudData = useCallback(async () => {
-    if (!isSupabaseConfigured || !supabase) return;
+    if (!isSupabaseConfigured || !supabase) {
+      setCloudHealth({
+        status: 'offline',
+        errorMsg: 'Project URL atau Anon Key Supabase belum dikonfigurasi.',
+        tableStatus: {},
+        lastChecked: new Date().toISOString()
+      });
+      return;
+    }
 
     try {
       setIsSyncing(true);
+      setCloudHealth(prev => ({ ...prev, status: 'checking', errorMsg: '' }));
 
       const [uRes, cRes, dRes, kRes, chRes, aRes, spRes] = await Promise.all([
         supabase.from('users').select('*').order('created_at', { ascending: true }),
@@ -173,33 +188,91 @@ export const AppProvider = ({ children }) => {
         supabase.from('social_posts').select('*').order('scheduled_date', { ascending: true })
       ]);
 
-      if (uRes.data && uRes.data.length > 0) {
-        setUsers(uRes.data.map(fromDbUser));
-      }
-      if (cRes.data && cRes.data.length > 0) {
-        setCampaigns(cRes.data.map(fromDbCampaign));
-      }
-      if (dRes.data && dRes.data.length > 0) {
-        setDeliverables(dRes.data.map(fromDbDeliverable));
-      }
-      if (kRes.data && kRes.data.length > 0) {
-        setKolSlots(kRes.data.map(fromDbKol));
-      }
-      if (chRes.data && chRes.data.length > 0) {
-        setCheckins(chRes.data.map(fromDbCheckin));
-      }
-      if (aRes.data && aRes.data.length > 0) {
-        setAuditLogs(aRes.data.map(fromDbAudit));
-      }
-      if (spRes.data && spRes.data.length > 0) {
-        setSocialPosts(spRes.data.map(fromDbSocialPost));
-      }
+      const tableResults = {
+        users: uRes,
+        campaigns: cRes,
+        deliverables: dRes,
+        kol_slots: kRes,
+        checkins: chRes,
+        audit_logs: aRes,
+        social_posts: spRes
+      };
+
+      const tableStatus = {};
+      let okCount = 0;
+      let firstError = '';
+
+      Object.entries(tableResults).forEach(([tbl, res]) => {
+        if (res.error) {
+          tableStatus[tbl] = { ok: false, error: res.error.message, count: 0 };
+          if (!firstError) firstError = `[${tbl}] ${res.error.message}`;
+        } else {
+          okCount++;
+          tableStatus[tbl] = { ok: true, error: '', count: res.data?.length || 0 };
+        }
+      });
+
+      if (uRes.data && uRes.data.length > 0) setUsers(uRes.data.map(fromDbUser));
+      if (cRes.data && cRes.data.length > 0) setCampaigns(cRes.data.map(fromDbCampaign));
+      if (dRes.data && dRes.data.length > 0) setDeliverables(dRes.data.map(fromDbDeliverable));
+      if (kRes.data && kRes.data.length > 0) setKolSlots(kRes.data.map(fromDbKol));
+      if (chRes.data && chRes.data.length > 0) setCheckins(chRes.data.map(fromDbCheckin));
+      if (aRes.data && aRes.data.length > 0) setAuditLogs(aRes.data.map(fromDbAudit));
+      if (spRes.data && spRes.data.length > 0) setSocialPosts(spRes.data.map(fromDbSocialPost));
+
+      const totalTables = Object.keys(tableResults).length;
+      const computedStatus =
+        okCount === totalTables ? 'connected' :
+        okCount > 0 ? 'partial' : 'error';
+
+      setCloudHealth({
+        status: computedStatus,
+        errorMsg: firstError,
+        tableStatus,
+        lastChecked: new Date().toISOString()
+      });
     } catch (err) {
-      console.warn("Supabase fetch warning, continuing with local state:", err);
+      console.warn("Supabase fetch error:", err);
+      setCloudHealth({
+        status: 'error',
+        errorMsg: err?.message || 'Gagal menghubungi server Supabase.',
+        tableStatus: {},
+        lastChecked: new Date().toISOString()
+      });
     } finally {
       setIsSyncing(false);
     }
   }, []);
+
+  // Push all local state data up to Supabase (useful for seeding empty cloud tables or manual sync)
+  const pushLocalDataToCloud = async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      return { ok: false, error: 'Supabase belum dikonfigurasi.' };
+    }
+    try {
+      setIsSyncing(true);
+      const ops = [
+        users.length ? supabase.from('users').upsert(users.map(toDbUser)) : Promise.resolve({ error: null }),
+        campaigns.length ? supabase.from('campaigns').upsert(campaigns.map(toDbCampaign)) : Promise.resolve({ error: null }),
+        deliverables.length ? supabase.from('deliverables').upsert(deliverables.map(toDbDeliverable)) : Promise.resolve({ error: null }),
+        kolSlots.length ? supabase.from('kol_slots').upsert(kolSlots.map(toDbKol)) : Promise.resolve({ error: null }),
+        checkins.length ? supabase.from('checkins').upsert(checkins.map(toDbCheckin)) : Promise.resolve({ error: null }),
+        auditLogs.length ? supabase.from('audit_logs').upsert(auditLogs.map(toDbAudit)) : Promise.resolve({ error: null }),
+        socialPosts.length ? supabase.from('social_posts').upsert(socialPosts.map(toDbSocialPost)) : Promise.resolve({ error: null }),
+      ];
+      const results = await Promise.all(ops);
+      const failed = results.find(r => r.error);
+      await fetchCloudData();
+      if (failed?.error) {
+        return { ok: false, error: failed.error.message };
+      }
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Gagal upload data ke cloud.' };
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   // Supabase Realtime Listener Setup
   useEffect(() => {
@@ -700,7 +773,11 @@ export const AppProvider = ({ children }) => {
         setIsCloudModalOpen,
         isNotifModalOpen,
         setIsNotifModalOpen,
-        isCloudConnected: isSupabaseConfigured,
+        isCloudConnected: isSupabaseConfigured && cloudHealth.status === 'connected',
+        isCloudConfigured: isSupabaseConfigured,
+        cloudHealth,
+        fetchCloudData,
+        pushLocalDataToCloud,
         isSyncing,
         selectedCampaignId,
         setSelectedCampaignId,

@@ -32,7 +32,8 @@ export const Sidebar = () => {
     isMobileSidebarOpen,
     setIsMobileSidebarOpen,
     setIsCloudModalOpen,
-    isCloudConnected
+    isCloudConnected,
+    cloudHealth
   } = useApp();
 
   if (!currentUser) return null;
@@ -270,7 +271,13 @@ export const Sidebar = () => {
               <Database className="w-3.5 h-3.5 text-[#F26522]" />
               <span className="font-medium text-[11px]">Cloud Database</span>
             </div>
-            <span className={`w-2 h-2 rounded-full ${isCloudConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+            <span className={`w-2 h-2 rounded-full ${
+              cloudHealth?.status === 'connected'
+                ? 'bg-emerald-400 animate-pulse'
+                : cloudHealth?.status === 'error'
+                  ? 'bg-rose-400'
+                  : 'bg-amber-400'
+            }`} />
           </button>
         </div>
       </aside>

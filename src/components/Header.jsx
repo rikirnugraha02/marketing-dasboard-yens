@@ -27,6 +27,7 @@ export const Header = () => {
     setIsCloudModalOpen,
     setIsNotifModalOpen,
     isCloudConnected,
+    cloudHealth,
     isSyncing,
     pendingApprovals, 
     activeBlockers, 
@@ -97,17 +98,35 @@ export const Header = () => {
           <button
             onClick={() => setIsCloudModalOpen(true)}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${
-              isCloudConnected 
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' 
-                : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+              cloudHealth?.status === 'connected'
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                : cloudHealth?.status === 'error'
+                  ? 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100'
+                  : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
             }`}
-            title="Database Cloud Sync Settings"
+            title={cloudHealth?.errorMsg || 'Database Cloud Sync Settings'}
           >
             <Database className="w-3.5 h-3.5 text-current" />
             <span className="hidden md:inline">
-              {isCloudConnected ? 'Cloud Realtime' : 'Connect Cloud'}
+              {cloudHealth?.status === 'connected'
+                ? 'Cloud Realtime'
+                : cloudHealth?.status === 'partial'
+                  ? 'Update SQL Cloud'
+                  : cloudHealth?.status === 'error'
+                    ? 'Cloud Error'
+                    : cloudHealth?.status === 'checking'
+                      ? 'Checking Cloud...'
+                      : 'Connect Cloud'}
             </span>
-            <span className={`w-2 h-2 rounded-full ${isCloudConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+            <span
+              className={`w-2 h-2 rounded-full ${
+                cloudHealth?.status === 'connected'
+                  ? 'bg-emerald-500 animate-pulse'
+                  : cloudHealth?.status === 'error'
+                    ? 'bg-rose-500'
+                    : 'bg-amber-500'
+              }`}
+            />
           </button>
 
           {/* WhatsApp / Telegram Notification Settings Button */}
