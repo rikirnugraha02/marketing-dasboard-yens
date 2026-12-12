@@ -4,6 +4,7 @@
 -- ==============================================================================
 
 -- 1. DROP EXISTING TABLES (IF ANY)
+DROP TABLE IF EXISTS social_posts CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 DROP TABLE IF EXISTS audit_logs CASCADE;
 DROP TABLE IF EXISTS checkins CASCADE;
@@ -106,6 +107,27 @@ CREATE TABLE audit_logs (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Social Media Content Calendar Table
+CREATE TABLE social_posts (
+  id TEXT PRIMARY KEY,
+  campaign_id TEXT NOT NULL DEFAULT 'general',
+  title TEXT NOT NULL,
+  platform TEXT NOT NULL DEFAULT 'Instagram',
+  format TEXT NOT NULL DEFAULT 'IG Reels',
+  pillar TEXT DEFAULT 'Promo & Deals',
+  scheduled_date TEXT NOT NULL,
+  scheduled_time TEXT DEFAULT '12:00',
+  pic_id TEXT NOT NULL DEFAULT 'alvi',
+  status TEXT NOT NULL DEFAULT 'Idea',
+  hook TEXT DEFAULT '',
+  caption TEXT DEFAULT '',
+  hashtags TEXT DEFAULT '',
+  draft_link TEXT DEFAULT '',
+  published_url TEXT DEFAULT '',
+  revision_notes TEXT DEFAULT '',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- 3. ENABLE ROW LEVEL SECURITY (RLS) WITH PUBLIC ACCESS POLICIES
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE campaigns ENABLE ROW LEVEL SECURITY;
@@ -113,6 +135,7 @@ ALTER TABLE deliverables ENABLE ROW LEVEL SECURITY;
 ALTER TABLE kol_slots ENABLE ROW LEVEL SECURITY;
 ALTER TABLE checkins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE social_posts ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Public full access to users" ON users FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "Public full access to campaigns" ON campaigns FOR ALL USING (true) WITH CHECK (true);
@@ -120,6 +143,7 @@ CREATE POLICY "Public full access to deliverables" ON deliverables FOR ALL USING
 CREATE POLICY "Public full access to kol_slots" ON kol_slots FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "Public full access to checkins" ON checkins FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "Public full access to audit_logs" ON audit_logs FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public full access to social_posts" ON social_posts FOR ALL USING (true) WITH CHECK (true);
 
 -- 4. ENABLE REALTIME BROADCAST
 ALTER PUBLICATION supabase_realtime ADD TABLE users;
@@ -128,6 +152,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE deliverables;
 ALTER PUBLICATION supabase_realtime ADD TABLE kol_slots;
 ALTER PUBLICATION supabase_realtime ADD TABLE checkins;
 ALTER PUBLICATION supabase_realtime ADD TABLE audit_logs;
+ALTER PUBLICATION supabase_realtime ADD TABLE social_posts;
 
 -- 5. INSERT INITIAL SEED DATA (NOVEMBER 2026)
 

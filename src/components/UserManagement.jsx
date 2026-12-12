@@ -44,7 +44,7 @@ export const UserManagement = () => {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
-  const [allowedTabs, setAllowedTabs] = useState(['command-center', 'campaigns-hub', 'daily-checkins']);
+  const [allowedTabs, setAllowedTabs] = useState(['command-center', 'campaigns-hub', 'social-media', 'daily-checkins']);
 
   const toggleShowPassword = (userId) => {
     setShowPasswords(prev => ({ ...prev, [userId]: !prev[userId] }));
@@ -59,7 +59,7 @@ export const UserManagement = () => {
     setEmail('');
     setPhone('+62 8');
     setIsSuperAdmin(false);
-    setAllowedTabs(['command-center', 'campaigns-hub', 'daily-checkins']);
+    setAllowedTabs(['command-center', 'campaigns-hub', 'social-media', 'daily-checkins']);
     setIsModalOpen(true);
   };
 
@@ -72,7 +72,7 @@ export const UserManagement = () => {
     setEmail(u.email || '');
     setPhone(u.phone || '');
     setIsSuperAdmin(Boolean(u.isSuperAdmin));
-    setAllowedTabs(u.allowedTabs || ['command-center', 'campaigns-hub', 'daily-checkins']);
+    setAllowedTabs(u.allowedTabs || ['command-center', 'campaigns-hub', 'social-media', 'daily-checkins']);
     setIsModalOpen(true);
   };
 
@@ -95,7 +95,7 @@ export const UserManagement = () => {
   };
 
   const handleSelectStandardTabs = () => {
-    setAllowedTabs(['command-center', 'campaigns-hub', 'daily-checkins']);
+    setAllowedTabs(['command-center', 'campaigns-hub', 'social-media', 'daily-checkins']);
   };
 
   const handleSubmit = (e) => {

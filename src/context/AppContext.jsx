@@ -7,7 +7,8 @@ import {
   INITIAL_DELIVERABLES,
   INITIAL_KOL_SLOTS,
   INITIAL_CHECKINS,
-  INITIAL_AUDIT_LOGS
+  INITIAL_AUDIT_LOGS,
+  INITIAL_SOCIAL_POSTS
 } from '../data/mockData';
 import { 
   supabase, 
@@ -19,7 +20,8 @@ import {
   fromDbKol, toDbKol,
   fromDbCheckin, toDbCheckin,
   fromDbAudit, toDbAudit,
-  fromDbUser, toDbUser
+  fromDbUser, toDbUser,
+  fromDbSocialPost, toDbSocialPost
 } from '../utils/supabaseAdapter';
 
 const AppContext = createContext();
@@ -31,14 +33,25 @@ const STORAGE_KEYS = {
   DELIVERABLES: 'yens_deliverables',
   KOL_SLOTS: 'yens_kol_slots',
   CHECKINS: 'yens_checkins',
-  AUDIT_LOGS: 'yens_audit_logs'
+  AUDIT_LOGS: 'yens_audit_logs',
+  SOCIAL_POSTS: 'yens_social_posts'
 };
 
 export const AppProvider = ({ children }) => {
-  // 1. Users state
+  // 1. Users state (auto-grant new 'social-media' tab once if upgrading from previous localStorage)
   const [users, setUsers] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.USERS);
-    return saved ? JSON.parse(saved) : INITIAL_USERS;
+    const parsed = saved ? JSON.parse(saved) : INITIAL_USERS;
+    if (saved && !localStorage.getItem('yens_migrated_socmed_tab')) {
+      localStorage.setItem('yens_migrated_socmed_tab', '1');
+      return parsed.map(u => ({
+        ...u,
+        allowedTabs: u.allowedTabs?.includes('social-media')
+          ? u.allowedTabs
+          : [...(u.allowedTabs || ['command-center']), 'social-media']
+      }));
+    }
+    return parsed;
   });
 
   // 2. Authenticated user
@@ -46,14 +59,16 @@ export const AppProvider = ({ children }) => {
     const saved = localStorage.getItem(STORAGE_KEYS.AUTH_USER);
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (!parsed.allowedTabs?.includes('social-media') && !localStorage.getItem('yens_migrated_socmed_auth')) {
+          localStorage.setItem('yens_migrated_socmed_auth', '1');
+          return { ...parsed, allowedTabs: [...(parsed.allowedTabs || ['command-center']), 'social-media'] };
+        }
+        return parsed;
       } catch {
         return null;
       }
     }
-    // Default to Riki for instant preview if preferred or require explicit login
-    // Let's check: user asked "jdi tiap user punya account, harus login dulu"
-    // To require login, currentUser is null unless saved in localStorage!
     return null;
   });
 
@@ -87,9 +102,16 @@ export const AppProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : INITIAL_AUDIT_LOGS;
   });
 
+  // 8. Social Media Content Calendar Posts state
+  const [socialPosts, setSocialPosts] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.SOCIAL_POSTS);
+    return saved ? JSON.parse(saved) : INITIAL_SOCIAL_POSTS;
+  });
+
   // Modals & Navigation
   const [activeTab, setActiveTab] = useState('command-center');
   const [selectedPeriod, setSelectedPeriod] = useState('all'); // 'all' | 'YYYY-MM' (e.g. '2026-11', '2026-12')
+  const [selectedSocialCampaignFilter, setSelectedSocialCampaignFilter] = useState('all');
   const [isCheckinModalOpen, setIsCheckinModalOpen] = useState(false);
   const [isCloudModalOpen, setIsCloudModalOpen] = useState(false);
   const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
@@ -130,6 +152,10 @@ export const AppProvider = ({ children }) => {
     localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(auditLogs));
   }, [auditLogs]);
 
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.SOCIAL_POSTS, JSON.stringify(socialPosts));
+  }, [socialPosts]);
+
   // Fetch initial data from Supabase if configured
   const fetchCloudData = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) return;
@@ -137,13 +163,14 @@ export const AppProvider = ({ children }) => {
     try {
       setIsSyncing(true);
 
-      const [uRes, cRes, dRes, kRes, chRes, aRes] = await Promise.all([
+      const [uRes, cRes, dRes, kRes, chRes, aRes, spRes] = await Promise.all([
         supabase.from('users').select('*').order('created_at', { ascending: true }),
         supabase.from('campaigns').select('*').order('created_at', { ascending: true }),
         supabase.from('deliverables').select('*').order('created_at', { ascending: false }),
         supabase.from('kol_slots').select('*').order('created_at', { ascending: true }),
         supabase.from('checkins').select('*').order('created_at', { ascending: false }),
-        supabase.from('audit_logs').select('*').order('created_at', { ascending: false })
+        supabase.from('audit_logs').select('*').order('created_at', { ascending: false }),
+        supabase.from('social_posts').select('*').order('scheduled_date', { ascending: true })
       ]);
 
       if (uRes.data && uRes.data.length > 0) {
@@ -163,6 +190,9 @@ export const AppProvider = ({ children }) => {
       }
       if (aRes.data && aRes.data.length > 0) {
         setAuditLogs(aRes.data.map(fromDbAudit));
+      }
+      if (spRes.data && spRes.data.length > 0) {
+        setSocialPosts(spRes.data.map(fromDbSocialPost));
       }
     } catch (err) {
       console.warn("Supabase fetch warning, continuing with local state:", err);
@@ -251,6 +281,19 @@ export const AppProvider = ({ children }) => {
         (payload) => {
           if (payload.eventType === 'INSERT') {
             setAuditLogs(prev => [fromDbAudit(payload.new), ...prev.filter(x => x.id !== payload.new.id)]);
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'social_posts' },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            setSocialPosts(prev => [...prev.filter(x => x.id !== payload.new.id), fromDbSocialPost(payload.new)]);
+          } else if (payload.eventType === 'UPDATE') {
+            setSocialPosts(prev => prev.map(x => x.id === payload.new.id ? fromDbSocialPost(payload.new) : x));
+          } else if (payload.eventType === 'DELETE') {
+            setSocialPosts(prev => prev.filter(x => x.id !== payload.old.id));
           }
         }
       )
@@ -524,6 +567,74 @@ export const AppProvider = ({ children }) => {
     }
   };
 
+  // Social Media Content Calendar Actions
+  const addSocialPost = async (postData) => {
+    const item = {
+      ...postData,
+      id: `soc-${Date.now()}`
+    };
+    setSocialPosts(prev => [...prev, item]);
+
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('social_posts').insert(toDbSocialPost(item));
+    }
+  };
+
+  const updateSocialPost = async (updatedPost) => {
+    setSocialPosts(prev => prev.map(p => p.id === updatedPost.id ? updatedPost : p));
+
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('social_posts').upsert(toDbSocialPost(updatedPost));
+    }
+  };
+
+  const updateSocialPostStatus = async (postId, newStatus) => {
+    setSocialPosts(prev => prev.map(p => p.id === postId ? { ...p, status: newStatus } : p));
+
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('social_posts').update({ status: newStatus }).eq('id', postId);
+    }
+  };
+
+  const approveSocialPost = async (postId) => {
+    setSocialPosts(prev => prev.map(p => p.id === postId ? { ...p, status: 'Scheduled', revisionNotes: '' } : p));
+
+    const target = socialPosts.find(p => p.id === postId);
+    const newLog = {
+      id: `log-${Date.now()}`,
+      deliverableId: postId,
+      deliverableTitle: `[SocMed] ${target?.title || postId}`,
+      action: 'Approved',
+      actorId: currentUser?.id || 'riki',
+      actorName: `${currentUser?.name || 'Riki'} (${currentUser?.roleLabel || 'Head of Marketing'})`,
+      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
+      note: 'Konten kalender sosial media disetujui & masuk jadwal tayang.'
+    };
+    setAuditLogs(prev => [newLog, ...prev]);
+
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('social_posts').update({ status: 'Scheduled', revision_notes: '' }).eq('id', postId);
+      await supabase.from('audit_logs').insert(toDbAudit(newLog));
+    }
+  };
+
+  const requestSocialPostRevision = async (postId, note) => {
+    if (!note) return;
+    setSocialPosts(prev => prev.map(p => p.id === postId ? { ...p, status: 'Revision', revisionNotes: note } : p));
+
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('social_posts').update({ status: 'Revision', revision_notes: note }).eq('id', postId);
+    }
+  };
+
+  const deleteSocialPost = async (postId) => {
+    setSocialPosts(prev => prev.filter(p => p.id !== postId));
+
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('social_posts').delete().eq('id', postId);
+    }
+  };
+
   const resetAllData = async () => {
     localStorage.removeItem(STORAGE_KEYS.USERS);
     localStorage.removeItem(STORAGE_KEYS.AUTH_USER);
@@ -532,6 +643,7 @@ export const AppProvider = ({ children }) => {
     localStorage.removeItem(STORAGE_KEYS.KOL_SLOTS);
     localStorage.removeItem(STORAGE_KEYS.CHECKINS);
     localStorage.removeItem(STORAGE_KEYS.AUDIT_LOGS);
+    localStorage.removeItem(STORAGE_KEYS.SOCIAL_POSTS);
 
     setUsers(INITIAL_USERS);
     setCurrentUser(null);
@@ -540,6 +652,7 @@ export const AppProvider = ({ children }) => {
     setKolSlots(INITIAL_KOL_SLOTS);
     setCheckins(INITIAL_CHECKINS);
     setAuditLogs(INITIAL_AUDIT_LOGS);
+    setSocialPosts(INITIAL_SOCIAL_POSTS);
   };
 
   // Derived Alerts
@@ -574,10 +687,13 @@ export const AppProvider = ({ children }) => {
         kolSlots,
         checkins,
         auditLogs,
+        socialPosts,
         activeTab,
         setActiveTab,
         selectedPeriod,
         setSelectedPeriod,
+        selectedSocialCampaignFilter,
+        setSelectedSocialCampaignFilter,
         isCheckinModalOpen,
         setIsCheckinModalOpen,
         isCloudModalOpen,
@@ -601,6 +717,12 @@ export const AppProvider = ({ children }) => {
         updateCampaign,
         updateCampaignStatus,
         deleteCampaign,
+        addSocialPost,
+        updateSocialPost,
+        updateSocialPostStatus,
+        approveSocialPost,
+        requestSocialPostRevision,
+        deleteSocialPost,
         resetAllData,
         pendingApprovals,
         revisionsCount,

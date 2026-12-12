@@ -15,7 +15,8 @@ import {
   ChevronRight,
   Trash2,
   FolderPlus,
-  Filter
+  Filter,
+  Share2
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { 
@@ -37,10 +38,13 @@ export const CampaignsHub = () => {
     campaigns, 
     deliverables, 
     kolSlots, 
+    socialPosts,
     teamMembers, 
     currentUser,
     selectedPeriod,
     setSelectedPeriod,
+    setActiveTab,
+    setSelectedSocialCampaignFilter,
     updateDeliverableStatus,
     addOrUpdateKolSlot,
     updateCampaign,
@@ -284,6 +288,7 @@ export const CampaignsHub = () => {
           {filteredCampaigns.map((camp) => {
             const campDeliverables = deliverables.filter(d => d.campaignId === camp.id);
             const campKolSlots = kolSlots.filter(k => k.campaignId === camp.id);
+            const campSocialPosts = (socialPosts || []).filter(p => p.campaignId === camp.id);
             const emptySlots = campKolSlots.filter(k => k.status === 'Slot Empty' || !k.kolName);
             const percent = camp.targetValue > 0 ? Math.min(100, Math.round((camp.actualValue / camp.targetValue) * 100)) : 0;
             const isCurrency = camp.targetValue > 1000;
@@ -380,12 +385,26 @@ export const CampaignsHub = () => {
                 </div>
 
                 {/* Card Footer CTA */}
-                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                   <div className="text-[11px] text-slate-400">
-                    <span className="font-bold text-slate-700">{campDeliverables.length}</span> Tasks &bull; <span className="font-bold text-slate-700">{campKolSlots.length}</span> KOL Slots
+                    <span className="font-bold text-slate-700">{campDeliverables.length}</span> Tasks &bull;{' '}
+                    <span className="font-bold text-slate-700">{campKolSlots.length}</span> KOL &bull;{' '}
+                    <span className="font-bold text-pink-600">{campSocialPosts.length}</span> Konten
                   </div>
 
                   <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => {
+                        setSelectedSocialCampaignFilter(camp.id);
+                        setActiveTab('social-media');
+                      }}
+                      className="px-2.5 py-1.5 bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-xs font-bold rounded-lg flex items-center gap-1 transition-colors"
+                      title="Buka Content Calendar untuk campaign ini"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Kalender</span>
+                    </button>
+
                     <button
                       onClick={() => handleOpenEditCampaign(camp)}
                       className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg flex items-center gap-1 transition-colors"

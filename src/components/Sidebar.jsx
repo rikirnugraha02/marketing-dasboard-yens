@@ -13,7 +13,8 @@ import {
   ShieldCheck,
   LogOut,
   User,
-  X
+  X,
+  Share2
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatPeriodLabel } from '../utils/formatters';
@@ -25,6 +26,7 @@ export const Sidebar = () => {
     activeTab, 
     setActiveTab, 
     selectedPeriod,
+    socialPosts,
     pendingApprovals, 
     activeBlockers,
     emptyKolSlots,
@@ -38,6 +40,7 @@ export const Sidebar = () => {
   if (!currentUser) return null;
 
   const totalAlerts = pendingApprovals.length + activeBlockers.length + emptyKolSlots.length;
+  const socialNeedApprovalCount = (socialPosts || []).filter(p => p.status === 'Need Approval').length;
   const isSuperAdmin = Boolean(currentUser.isSuperAdmin);
 
   // All master navigation items
@@ -53,6 +56,13 @@ export const Sidebar = () => {
       id: 'campaigns-hub', 
       label: 'Campaigns Hub', 
       icon: Layers 
+    },
+    { 
+      id: 'social-media', 
+      label: 'Social Media & Calendar', 
+      icon: Share2,
+      badge: socialNeedApprovalCount > 0 ? socialNeedApprovalCount : null,
+      badgeColor: 'bg-pink-500'
     },
     { 
       id: 'approval-center', 

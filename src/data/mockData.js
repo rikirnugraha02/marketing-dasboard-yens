@@ -3,9 +3,10 @@ export const CURRENT_DATE = "2026-11-19";
 export const ALL_AVAILABLE_TABS = [
   { id: "command-center", label: "Command Center / My Workspace", description: "Ringkasan metrik, tugas harian, dan approval queue" },
   { id: "campaigns-hub", label: "Campaigns Hub", description: "Katalog program brand partner, brief, deliverables & event" },
+  { id: "social-media", label: "Social Media & Content Calendar", description: "Kalender konten, jadwal tayang IG/TikTok/WA & sinkronisasi campaign" },
   { id: "approval-center", label: "Approval Center", description: "Pusat persetujuan konten, draft review & log audit" },
   { id: "daily-checkins", label: "Daily Stand-Up & Check-In", description: "Laporan harian tim, tracking blocker, dan koordinasi" },
-  { id: "monthly-report", label: "November Report & Analytics", description: "Laporan eksekutif, grafik analitik, dan export CSV" },
+  { id: "monthly-report", label: "Monthly Report & Analytics", description: "Laporan eksekutif, grafik analitik, dan export CSV" },
   { id: "user-management", label: "Pengaturan Tim & Pengguna", description: "Kelola akun pengguna, username, password, dan hak akses (Super Admin)" }
 ];
 
@@ -21,7 +22,7 @@ export const INITIAL_USERS = [
     email: "riki.marketing@yensbaby.id",
     phone: "+62 811-2345-6789",
     isSuperAdmin: true,
-    allowedTabs: ["command-center", "campaigns-hub", "approval-center", "daily-checkins", "monthly-report", "user-management"]
+    allowedTabs: ["command-center", "campaigns-hub", "social-media", "approval-center", "daily-checkins", "monthly-report", "user-management"]
   },
   { 
     id: "alvi", 
@@ -34,7 +35,7 @@ export const INITIAL_USERS = [
     email: "alvi.socmed@yensbaby.id",
     phone: "+62 812-3456-7890",
     isSuperAdmin: false,
-    allowedTabs: ["command-center", "campaigns-hub", "daily-checkins"]
+    allowedTabs: ["command-center", "campaigns-hub", "social-media", "daily-checkins"]
   },
   { 
     id: "syntia", 
@@ -47,7 +48,7 @@ export const INITIAL_USERS = [
     email: "syntia.ops@yensbaby.id",
     phone: "+62 813-4567-8901",
     isSuperAdmin: false,
-    allowedTabs: ["command-center", "campaigns-hub", "daily-checkins"]
+    allowedTabs: ["command-center", "campaigns-hub", "social-media", "daily-checkins"]
   },
   { 
     id: "joe", 
@@ -60,7 +61,7 @@ export const INITIAL_USERS = [
     email: "joe.creative@yensbaby.id",
     phone: "+62 815-5678-9012",
     isSuperAdmin: false,
-    allowedTabs: ["command-center", "campaigns-hub", "daily-checkins"]
+    allowedTabs: ["command-center", "campaigns-hub", "social-media", "daily-checkins"]
   },
   { 
     id: "fanny", 
@@ -73,7 +74,7 @@ export const INITIAL_USERS = [
     email: "fanny.partner@yensbaby.id",
     phone: "+62 817-6789-0123",
     isSuperAdmin: false,
-    allowedTabs: ["command-center", "campaigns-hub", "daily-checkins", "monthly-report"]
+    allowedTabs: ["command-center", "campaigns-hub", "social-media", "daily-checkins", "monthly-report"]
   }
 ];
 
@@ -373,5 +374,152 @@ export const INITIAL_AUDIT_LOGS = [
     actorName: "Alvi (Social Media Coordinator)",
     timestamp: "2026-11-18T16:30:00",
     note: "Revisi layout hadiah sudah disesuaikan dengan sponsor Pigeon."
+  }
+];
+
+export const INITIAL_SOCIAL_POSTS = [
+  {
+    id: "soc-1",
+    campaignId: "cmp-pigeon-nov26",
+    title: "Carousel Syarat & Hadiah Pigeon Photo Competition",
+    platform: "Instagram",
+    format: "Carousel",
+    pillar: "Event & Aktivasi",
+    scheduledDate: "2026-11-19",
+    scheduledTime: "16:00",
+    picId: "alvi",
+    status: "Need Approval",
+    hook: "Foto si Kecil bareng produk Pigeon & menangin hampers jutaan rupiah!",
+    caption: "MOMENT SI KECIL JADI JUARA! 📸✨ Yuk ikutan Yen's x Pigeon Photo Competition periode November 2026. Cek slide 2-4 buat cara ikutan ya Bun!",
+    hashtags: "#YensBabyShop #PigeonFunFair #LombaFotoBayiBandung",
+    draftLink: "https://canva.com/example-pigeon-photocomp",
+    publishedUrl: "",
+    revisionNotes: ""
+  },
+  {
+    id: "soc-2",
+    campaignId: "cmp-pigeon-nov26",
+    title: "Reels POV: Belanja Botol T-Ester B1G1 di Setiabudi",
+    platform: "TikTok",
+    format: "TikTok Video",
+    pillar: "Promo & Deals",
+    scheduledDate: "2026-11-20",
+    scheduledTime: "18:30",
+    picId: "joe",
+    status: "In Production",
+    hook: "Bun, botol susu segemas ini lagi Buy 1 Get 1 di Yen's Setiabudi!",
+    caption: "Jangan sampai keabisan promo Buy 1 Get 1 & Special Deals disc s/d 15% Pigeon selama November Fun Fair di semua cabang Yen's Bandung!",
+    hashtags: "#PromoPerlengkapanBayi #PigeonIndonesia #YensBandung",
+    draftLink: "https://drive.google.com/example-pigeon-reels",
+    publishedUrl: "",
+    revisionNotes: ""
+  },
+  {
+    id: "soc-3",
+    campaignId: "cmp-libby-q4",
+    title: "Teaser Clearance Wagon Libby Mulai Rp 25rb",
+    platform: "Instagram",
+    format: "IG Reels",
+    pillar: "Product Showcase",
+    scheduledDate: "2026-11-16",
+    scheduledTime: "12:00",
+    picId: "syntia",
+    status: "Published",
+    hook: "Spill isi gerobak Libby depan Yen's Setiabudi + dapat kupon undian!",
+    caption: "Setiap belanja Rp 25.000 produk Libby langsung dapat 1 kupon Lucky Draw berhadiah total Rp 5 Juta! Diundi 30 Des 2026.",
+    hashtags: "#LibbyBaby #YensClearance #BajuBayiBandung",
+    draftLink: "https://instagram.com/example-libby-post",
+    publishedUrl: "https://instagram.com/p/example-libby-reel",
+    revisionNotes: ""
+  },
+  {
+    id: "soc-4",
+    campaignId: "cmp-interbat-loyalty",
+    title: "Cara Kumpulin Poin Smart Loyalty Interbat (Scan QR Kasir)",
+    platform: "Instagram",
+    format: "IG Story",
+    pillar: "Edukasi Parenting",
+    scheduledDate: "2026-11-21",
+    scheduledTime: "11:00",
+    picId: "syntia",
+    status: "Scheduled",
+    hook: "Belanja Mustela / Interlac / Molagi di Yen's sekarang dapet cashback voucher!",
+    caption: "Simpan strukmu & scan QR di meja kasir! 50 poin bisa ditukar voucher Yen's Rp 50.000.",
+    hashtags: "#InterbatSmartLoyalty #MustelaIndonesia #YensBabyShop",
+    draftLink: "https://canva.com/example-interbat-story",
+    publishedUrl: "",
+    revisionNotes: ""
+  },
+  {
+    id: "soc-5",
+    campaignId: "cmp-molagi-clay28",
+    title: "Reminder Last Call Daftar Clay Art Challenge (Sisa Kuota!)",
+    platform: "Instagram",
+    format: "Single Post",
+    pillar: "Event & Aktivasi",
+    scheduledDate: "2026-11-24",
+    scheduledTime: "10:00",
+    picId: "fanny",
+    status: "Idea",
+    hook: "Sabtu 28 Nov belum ada agenda buat si kecil usia 3-6 tahun?",
+    caption: "Yuk daftar Yen's x Molagi Bond Canvas Clay Art Challenge di Yen's Setiabudi! Hadiah total Rp 1 Juta + goodie bag seru.",
+    hashtags: "#EventAnakBandung #MolagiBond #YensSetiabudi",
+    draftLink: "",
+    publishedUrl: "",
+    revisionNotes: ""
+  },
+  {
+    id: "soc-6",
+    campaignId: "cmp-pigeon-nov26",
+    title: "IG Live Weekend Roulette & Flash Deals Setiabudi",
+    platform: "Instagram",
+    format: "Live Session",
+    pillar: "Event & Aktivasi",
+    scheduledDate: "2026-11-28",
+    scheduledTime: "14:00",
+    picId: "alvi",
+    status: "Briefing",
+    hook: "Live langsung dari area Big Roulette Yen's x Pigeon Setiabudi!",
+    caption: "Yang jauh merapat ke IG Live, yang dekat yuk langsung ke Setiabudi putar Big Roulette min. belanja Rp 350rb!",
+    hashtags: "#YensLive #PigeonFunFair",
+    draftLink: "",
+    publishedUrl: "",
+    revisionNotes: ""
+  },
+  {
+    id: "soc-7",
+    campaignId: "cmp-libby-q4",
+    title: "Countdown Promo Akhir Tahun & Pengundian Libby 30 Des",
+    platform: "Instagram",
+    format: "IG Reels",
+    pillar: "Promo & Deals",
+    scheduledDate: "2026-12-12",
+    scheduledTime: "17:00",
+    picId: "joe",
+    status: "Scheduled",
+    hook: "Sudah punya berapa kupon Lucky Draw Libby, Bun?",
+    caption: "Masih ada waktu sampai 30 Desember 2026 untuk tambah koleksi baju si kecil dan perbesar peluang menang Rp 5 Juta!",
+    hashtags: "#LibbyLuckyDraw #PromoDesemberYens",
+    draftLink: "https://canva.com/example-libby-dec",
+    publishedUrl: "",
+    revisionNotes: ""
+  },
+  {
+    id: "soc-8",
+    campaignId: "cmp-interbat-loyalty",
+    title: "WA Blast Member: Double Reminder Tukar Poin Interbat Des",
+    platform: "WhatsApp",
+    format: "WA Blast",
+    pillar: "Promo & Deals",
+    scheduledDate: "2026-12-18",
+    scheduledTime: "10:30",
+    picId: "syntia",
+    status: "Idea",
+    hook: "Halo Bunda Member Yen's! Poin Interbat Smart Loyalty kamu sudah terkumpul berapa?",
+    caption: "Yuk cek poinmu & tukarkan menjadi voucher belanja Rp 50.000 sebelum periode 31 Desember 2026 berakhir!",
+    hashtags: "",
+    draftLink: "",
+    publishedUrl: "",
+    revisionNotes: ""
   }
 ];

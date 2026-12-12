@@ -4,6 +4,7 @@ import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { CommandCenter } from './components/CommandCenter';
 import { CampaignsHub } from './components/CampaignsHub';
+import { SocialMediaHub } from './components/SocialMediaHub';
 import { ApprovalCenter } from './components/ApprovalCenter';
 import { DailyCheckinBoard } from './components/DailyCheckinBoard';
 import { MonthlyReportView } from './components/MonthlyReportView';
@@ -70,6 +71,8 @@ export const App = () => {
         return <CommandCenter />;
       case 'campaigns-hub':
         return <CampaignsHub />;
+      case 'social-media':
+        return <SocialMediaHub />;
       case 'approval-center':
         return <ApprovalCenter />;
       case 'daily-checkins':

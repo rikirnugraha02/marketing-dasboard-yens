@@ -162,3 +162,41 @@ export const toDbUser = (u) => ({
   is_super_admin: Boolean(u.isSuperAdmin),
   allowed_tabs: u.allowedTabs
 });
+
+export const fromDbSocialPost = (p) => ({
+  id: p.id,
+  campaignId: p.campaign_id || 'general',
+  title: p.title,
+  platform: p.platform || 'Instagram',
+  format: p.format || 'IG Reels',
+  pillar: p.pillar || 'Promo & Deals',
+  scheduledDate: p.scheduled_date,
+  scheduledTime: p.scheduled_time || '12:00',
+  picId: p.pic_id || 'alvi',
+  status: p.status || 'Idea',
+  hook: p.hook || '',
+  caption: p.caption || '',
+  hashtags: p.hashtags || '',
+  draftLink: p.draft_link || '',
+  publishedUrl: p.published_url || '',
+  revisionNotes: p.revision_notes || ''
+});
+
+export const toDbSocialPost = (p) => ({
+  id: p.id,
+  campaign_id: p.campaignId || 'general',
+  title: p.title,
+  platform: p.platform,
+  format: p.format,
+  pillar: p.pillar,
+  scheduled_date: p.scheduledDate,
+  scheduled_time: p.scheduledTime,
+  pic_id: p.picId,
+  status: p.status,
+  hook: p.hook || '',
+  caption: p.caption || '',
+  hashtags: p.hashtags || '',
+  draft_link: p.draftLink || '',
+  published_url: p.publishedUrl || '',
+  revision_notes: p.revisionNotes || ''
+});
