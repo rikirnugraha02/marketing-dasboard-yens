@@ -15,12 +15,14 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatDateTime } from '../utils/formatters';
+import { formatDateTime, PERIOD_OPTIONS, formatPeriodLabel } from '../utils/formatters';
 
 export const Header = () => {
   const { 
     currentUser, 
     logout,
+    selectedPeriod,
+    setSelectedPeriod,
     setIsCheckinModalOpen, 
     setIsCloudModalOpen,
     setIsNotifModalOpen,
@@ -65,14 +67,25 @@ export const Header = () => {
           </button>
 
           <div className="flex items-center gap-2">
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-[#1B365D]/5 text-[#1B365D] border border-[#1B365D]/15 rounded-lg text-xs font-semibold">
-              <Calendar className="w-3.5 h-3.5 text-[#F26522]" />
-              <span>Active Cycle: <strong className="text-[#1B365D]">November 2026</strong></span>
+            {/* Global Period Switcher */}
+            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-[#1B365D]/5 text-[#1B365D] border border-[#1B365D]/20 rounded-lg text-xs font-semibold">
+              <Calendar className="w-3.5 h-3.5 text-[#F26522] shrink-0" />
+              <span className="hidden sm:inline text-slate-500">Periode:</span>
+              <select
+                value={selectedPeriod}
+                onChange={(e) => setSelectedPeriod(e.target.value)}
+                aria-label="Pilih Periode Bulan"
+                className="bg-transparent font-extrabold text-[#1B365D] focus:outline-none cursor-pointer pr-1"
+              >
+                {PERIOD_OPTIONS.map(opt => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+            <div className="hidden md:flex items-center gap-1.5 text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
               <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span>19 Nov 2026</span>
+              <span>{new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
             </div>
           </div>
         </div>

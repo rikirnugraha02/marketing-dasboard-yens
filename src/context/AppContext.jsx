@@ -89,6 +89,7 @@ export const AppProvider = ({ children }) => {
 
   // Modals & Navigation
   const [activeTab, setActiveTab] = useState('command-center');
+  const [selectedPeriod, setSelectedPeriod] = useState('all'); // 'all' | 'YYYY-MM' (e.g. '2026-11', '2026-12')
   const [isCheckinModalOpen, setIsCheckinModalOpen] = useState(false);
   const [isCloudModalOpen, setIsCloudModalOpen] = useState(false);
   const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
@@ -179,6 +180,19 @@ export const AppProvider = ({ children }) => {
     // Subscribe to all changes
     const channel = supabase
       .channel('schema-db-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'campaigns' },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            setCampaigns(prev => [...prev.filter(x => x.id !== payload.new.id), fromDbCampaign(payload.new)]);
+          } else if (payload.eventType === 'UPDATE') {
+            setCampaigns(prev => prev.map(x => x.id === payload.new.id ? fromDbCampaign(payload.new) : x));
+          } else if (payload.eventType === 'DELETE') {
+            setCampaigns(prev => prev.filter(x => x.id !== payload.old.id));
+          }
+        }
+      )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'users' },
@@ -452,11 +466,61 @@ export const AppProvider = ({ children }) => {
     }
   };
 
+  const addCampaign = async (newCampaignData) => {
+    const item = {
+      ...newCampaignData,
+      id: `cmp-${Date.now()}`,
+      eventReadiness: {
+        venueConfirmed: false,
+        crewBriefed: false,
+        merchandiseReady: false,
+        posmPrinted: 0,
+        notes: 'Baru dibuat — silakan isi detail kesiapan event.'
+      }
+    };
+
+    setCampaigns(prev => [...prev, item]);
+
+    const newLog = {
+      id: `log-${Date.now()}`,
+      deliverableId: item.id,
+      deliverableTitle: item.title,
+      action: 'Campaign Created',
+      actorId: currentUser?.id || 'riki',
+      actorName: `${currentUser?.name || 'Riki'} (${currentUser?.roleLabel || 'Head of Marketing'})`,
+      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
+      note: `Created campaign: ${item.brandPartner} (${item.periodStart} s/d ${item.periodEnd})`
+    };
+    setAuditLogs(prev => [newLog, ...prev]);
+
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('campaigns').insert(toDbCampaign(item));
+      await supabase.from('audit_logs').insert(toDbAudit(newLog));
+    }
+  };
+
   const updateCampaign = async (updatedCampaign) => {
     setCampaigns(prev => prev.map(c => c.id === updatedCampaign.id ? updatedCampaign : c));
 
     if (isSupabaseConfigured && supabase) {
       await supabase.from('campaigns').upsert(toDbCampaign(updatedCampaign));
+    }
+  };
+
+  const updateCampaignStatus = async (campaignId, newStatus) => {
+    setCampaigns(prev => prev.map(c => c.id === campaignId ? { ...c, status: newStatus } : c));
+
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('campaigns').update({ status: newStatus }).eq('id', campaignId);
+    }
+  };
+
+  const deleteCampaign = async (campaignId) => {
+    setCampaigns(prev => prev.filter(c => c.id !== campaignId));
+    if (selectedCampaignId === campaignId) setSelectedCampaignId(null);
+
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('campaigns').delete().eq('id', campaignId);
     }
   };
 
@@ -512,6 +576,8 @@ export const AppProvider = ({ children }) => {
         auditLogs,
         activeTab,
         setActiveTab,
+        selectedPeriod,
+        setSelectedPeriod,
         isCheckinModalOpen,
         setIsCheckinModalOpen,
         isCloudModalOpen,
@@ -531,7 +597,10 @@ export const AppProvider = ({ children }) => {
         addOrUpdateKolSlot,
         submitCheckin,
         resolveBlocker,
+        addCampaign,
         updateCampaign,
+        updateCampaignStatus,
+        deleteCampaign,
         resetAllData,
         pendingApprovals,
         revisionsCount,

@@ -15,27 +15,32 @@ import {
   Table
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatIDR, formatIDRShort, formatDateOnly } from '../utils/formatters';
+import { formatIDR, formatIDRShort, formatDateOnly, PERIOD_OPTIONS, formatPeriodLabel, campaignMatchesPeriod } from '../utils/formatters';
 import { exportDeliverablesToCSV, exportCampaignFinancialsToCSV } from '../utils/exportUtils';
 import { AnalyticsCharts } from './AnalyticsCharts';
 
 export const MonthlyReportView = () => {
-  const { campaigns, deliverables, kolSlots, checkins, teamMembers } = useApp();
+  const { campaigns, deliverables, kolSlots, checkins, teamMembers, selectedPeriod, setSelectedPeriod } = useApp();
   const [reportTab, setReportTab] = useState('summary'); // 'summary' | 'charts'
 
+  const filteredCampaigns = campaigns.filter(c => campaignMatchesPeriod(c, selectedPeriod));
+  const filteredCampaignIds = new Set(filteredCampaigns.map(c => c.id));
+  const filteredDeliverables = selectedPeriod === 'all' ? deliverables : deliverables.filter(d => filteredCampaignIds.has(d.campaignId));
+  const filteredKolSlots = selectedPeriod === 'all' ? kolSlots : kolSlots.filter(k => filteredCampaignIds.has(k.campaignId));
+
   // Aggregate Metrics
-  const totalSalesTarget = campaigns.reduce((acc, c) => acc + (c.targetValue > 1000 ? c.targetValue : 0), 0);
-  const totalSalesActual = campaigns.reduce((acc, c) => acc + (c.targetValue > 1000 ? c.actualValue : 0), 0);
+  const totalSalesTarget = filteredCampaigns.reduce((acc, c) => acc + (c.targetValue > 1000 ? c.targetValue : 0), 0);
+  const totalSalesActual = filteredCampaigns.reduce((acc, c) => acc + (c.targetValue > 1000 ? c.actualValue : 0), 0);
   const salesPercentage = totalSalesTarget > 0 ? Math.round((totalSalesActual / totalSalesTarget) * 100) : 0;
 
-  const totalDeliverables = deliverables.length;
-  const completedDeliverables = deliverables.filter(d => d.status === 'Published/Done' || d.status === 'Approved').length;
+  const totalDeliverables = filteredDeliverables.length;
+  const completedDeliverables = filteredDeliverables.filter(d => d.status === 'Published/Done' || d.status === 'Approved').length;
   const taskCompletionRate = totalDeliverables > 0 ? Math.round((completedDeliverables / totalDeliverables) * 100) : 0;
 
-  const totalKOL = kolSlots.length;
-  const publishedKOL = kolSlots.filter(k => k.status === 'Published').length;
-  const inReviewKOL = kolSlots.filter(k => k.status === 'Draft Review' || k.status === 'Briefed').length;
-  const emptyKOL = kolSlots.filter(k => k.status === 'Slot Empty' || !k.kolName).length;
+  const totalKOL = filteredKolSlots.length;
+  const publishedKOL = filteredKolSlots.filter(k => k.status === 'Published').length;
+  const inReviewKOL = filteredKolSlots.filter(k => k.status === 'Draft Review' || k.status === 'Briefed').length;
+  const emptyKOL = filteredKolSlots.filter(k => k.status === 'Slot Empty' || !k.kolName).length;
 
   const handlePrint = () => {
     window.print();
@@ -50,7 +55,7 @@ export const MonthlyReportView = () => {
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-[#F26522]" />
             <h1 className="text-xl font-extrabold text-slate-800 tracking-tight">
-              Executive Summary & Monthly Report (November 2026)
+              Executive Summary & Monthly Report ({formatPeriodLabel(selectedPeriod)})
             </h1>
           </div>
           <p className="text-xs text-slate-500 mt-1">
@@ -58,11 +63,21 @@ export const MonthlyReportView = () => {
           </p>
         </div>
 
-        {/* Action Buttons: Export CSV & Print */}
+        {/* Action Buttons: Period Filter, Export CSV & Print */}
         <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+          <select
+            value={selectedPeriod}
+            onChange={(e) => setSelectedPeriod(e.target.value)}
+            className="px-3 py-2 bg-slate-50 border border-slate-300 text-xs font-bold text-[#1B365D] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#F26522]"
+          >
+            {PERIOD_OPTIONS.map(opt => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+
           {/* CSV Deliverables */}
           <button
-            onClick={() => exportDeliverablesToCSV(deliverables, teamMembers, campaigns)}
+            onClick={() => exportDeliverablesToCSV(filteredDeliverables, teamMembers, filteredCampaigns)}
             className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 transition-colors"
             title="Download Spreadsheet Deliverables (.csv)"
           >
@@ -72,7 +87,7 @@ export const MonthlyReportView = () => {
 
           {/* CSV Financials */}
           <button
-            onClick={() => exportCampaignFinancialsToCSV(campaigns)}
+            onClick={() => exportCampaignFinancialsToCSV(filteredCampaigns)}
             className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 transition-colors"
             title="Download Spreadsheet Keuangan Campaign (.csv)"
           >
@@ -122,9 +137,9 @@ export const MonthlyReportView = () => {
       {reportTab === 'charts' && (
         <div className="no-print">
           <AnalyticsCharts 
-            campaigns={campaigns} 
-            deliverables={deliverables} 
-            kolSlots={kolSlots} 
+            campaigns={filteredCampaigns} 
+            deliverables={filteredDeliverables} 
+            kolSlots={filteredKolSlots} 
           />
         </div>
       )}
@@ -147,13 +162,13 @@ export const MonthlyReportView = () => {
               MARKETING COMMAND CENTER REPORT
             </h2>
             <p className="text-xs text-slate-500 font-medium mt-0.5">
-              Cabang: Setiabudi (HQ), Dakota, TKI, Lembang, Tokem &bull; Periode: 1–30 November 2026
+              Cabang: Setiabudi (HQ), Dakota, TKI, Lembang, Tokem &bull; Periode: {formatPeriodLabel(selectedPeriod)}
             </p>
           </div>
 
           <div className="sm:text-right text-xs text-slate-500 font-medium">
             <div className="inline-block bg-slate-100 px-3 py-1 rounded-lg text-slate-800 font-bold mb-1">
-              Cut-off: 19 November 2026
+              Cut-off: {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
             </div>
             <div>Prepared by: <strong>Riki (Head of Marketing)</strong></div>
             <div>Distribusi: Direksi & Store Managers</div>
@@ -205,7 +220,7 @@ export const MonthlyReportView = () => {
                 {publishedKOL} / {totalKOL}
               </div>
               <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden my-2">
-                <div className="bg-[#F26522] h-full rounded-full" style={{ width: `${(publishedKOL / totalKOL) * 100}%` }} />
+                <div className="bg-[#F26522] h-full rounded-full" style={{ width: `${totalKOL > 0 ? Math.round((publishedKOL / totalKOL) * 100) : 0}%` }} />
               </div>
               <div className="flex justify-between text-[11px] text-slate-500">
                 <span>{inReviewKOL} On Progress</span>
@@ -229,14 +244,14 @@ export const MonthlyReportView = () => {
                   <th className="py-3 px-4">Program & Partner</th>
                   <th className="py-3 px-4">Outlet</th>
                   <th className="py-3 px-4">Target KPI</th>
-                  <th className="py-3 px-4">Realisasi (19 Nov)</th>
+                  <th className="py-3 px-4">Realisasi</th>
                   <th className="py-3 px-4">Pencapaian</th>
                   <th className="py-3 px-4">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {campaigns.map((camp) => {
-                  const percent = Math.min(100, Math.round((camp.actualValue / camp.targetValue) * 100));
+                {filteredCampaigns.map((camp) => {
+                  const percent = camp.targetValue > 0 ? Math.min(100, Math.round((camp.actualValue / camp.targetValue) * 100)) : 0;
                   const isCurrency = camp.targetValue > 1000;
 
                   return (
@@ -246,7 +261,7 @@ export const MonthlyReportView = () => {
                         <span className="text-[10px] font-bold text-[#F26522] uppercase">{camp.brandPartner}</span>
                       </td>
                       <td className="py-3.5 px-4 text-slate-600">
-                        {camp.stores.join(', ')}
+                        {(camp.stores || []).join(', ')}
                       </td>
                       <td className="py-3.5 px-4 font-medium text-slate-700">
                         {isCurrency ? formatIDR(camp.targetValue) : `${camp.targetValue} Peserta`}
@@ -313,7 +328,7 @@ export const MonthlyReportView = () => {
           </div>
 
           <div className="text-center sm:text-right min-w-[200px]">
-            <p className="text-slate-500 mb-8">Bandung, 19 November 2026</p>
+            <p className="text-slate-500 mb-8">Bandung, {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
             <div className="font-bold text-slate-900 text-sm">Riki</div>
             <div className="text-slate-500 text-xs">Head of Marketing &bull; Yen's Baby & Kid Shop</div>
           </div>

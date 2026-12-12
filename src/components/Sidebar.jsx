@@ -16,6 +16,7 @@ import {
   X
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { formatPeriodLabel } from '../utils/formatters';
 
 export const Sidebar = () => {
   const { 
@@ -23,6 +24,7 @@ export const Sidebar = () => {
     logout,
     activeTab, 
     setActiveTab, 
+    selectedPeriod,
     pendingApprovals, 
     activeBlockers,
     emptyKolSlots,
@@ -68,7 +70,7 @@ export const Sidebar = () => {
     },
     { 
       id: 'monthly-report', 
-      label: 'November Report', 
+      label: 'Monthly Report', 
       icon: FileText 
     },
     { 
@@ -226,19 +228,29 @@ export const Sidebar = () => {
 
         {/* Quick Campaign Stat Footer */}
         <div className="p-3 border-t border-white/10 bg-black/10">
-          <div className="p-3 rounded-lg bg-white/5 border border-white/10 text-xs">
-            <div className="flex items-center justify-between text-slate-300 mb-1">
-              <span className="text-[11px] font-medium">Nov 2026 Cycle</span>
-              <span className="font-mono text-[10px] text-emerald-400 font-bold">19 Nov</span>
-            </div>
-            <div className="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden my-1.5">
-              <div className="bg-emerald-400 h-full rounded-full" style={{ width: '63%' }} />
-            </div>
-            <div className="flex justify-between text-[10px] text-slate-400">
-              <span>Day 19 of 30</span>
-              <span className="text-slate-200 font-semibold">63% Cycle</span>
-            </div>
-          </div>
+          {(() => {
+            const now = new Date();
+            const day = now.getDate();
+            const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+            const pct = Math.round((day / daysInMonth) * 100);
+            const cycleTitle = selectedPeriod === 'all' ? 'All Cycles' : formatPeriodLabel(selectedPeriod);
+            const shortToday = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+            return (
+              <div className="p-3 rounded-lg bg-white/5 border border-white/10 text-xs">
+                <div className="flex items-center justify-between text-slate-300 mb-1">
+                  <span className="text-[11px] font-medium truncate">{cycleTitle}</span>
+                  <span className="font-mono text-[10px] text-emerald-400 font-bold shrink-0">{shortToday}</span>
+                </div>
+                <div className="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden my-1.5">
+                  <div className="bg-emerald-400 h-full rounded-full" style={{ width: `${pct}%` }} />
+                </div>
+                <div className="flex justify-between text-[10px] text-slate-400">
+                  <span>Day {day} of {daysInMonth}</span>
+                  <span className="text-slate-200 font-semibold">{pct}% Bulan</span>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Cloud Database shortcut */}
           <button

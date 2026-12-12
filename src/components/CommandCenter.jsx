@@ -19,11 +19,12 @@ import {
   Plus
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatIDR, formatIDRShort, formatDateTime, getStatusBadgeStyle, getPriorityBadgeStyle } from '../utils/formatters';
+import { formatIDR, formatIDRShort, formatDateTime, getStatusBadgeStyle, getPriorityBadgeStyle, formatPeriodLabel, campaignMatchesPeriod } from '../utils/formatters';
 
 export const CommandCenter = () => {
   const { 
     currentUser, 
+    selectedPeriod,
     campaigns, 
     deliverables, 
     kolSlots, 
@@ -75,7 +76,7 @@ export const CommandCenter = () => {
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/10 text-amber-300 rounded-full text-xs font-semibold mb-2.5">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Yen's Marketing Command Center &bull; Retail Sprint Nov 2026</span>
+              <span>Yen's Marketing Command Center &bull; {formatPeriodLabel(selectedPeriod)}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               Halo, {currentUser.name}! 👋
@@ -353,24 +354,24 @@ export const CommandCenter = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-extrabold text-slate-800 tracking-tight">
-                  Campaign KPI & Partner Targets (Nov 2026)
+                  Campaign KPI & Partner Targets ({formatPeriodLabel(selectedPeriod)})
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Tracking performa program Pigeon, Libby, Interbat, dan event Molagi Bond.
+                  Tracking performa program kemitraan brand partner aktif di periode terpilih.
                 </p>
               </div>
               <button
                 onClick={() => setActiveTab('campaigns-hub')}
                 className="text-xs font-bold text-[#1B365D] hover:text-[#F26522] flex items-center gap-1"
               >
-                Detail Semua Brief
+                Kelola Campaigns
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {campaigns.map((camp) => {
-                const percent = Math.min(100, Math.round((camp.actualValue / camp.targetValue) * 100));
+              {campaigns.filter(c => campaignMatchesPeriod(c, selectedPeriod)).map((camp) => {
+                const percent = camp.targetValue > 0 ? Math.min(100, Math.round((camp.actualValue / camp.targetValue) * 100)) : 0;
                 const isCurrency = camp.targetValue > 1000;
 
                 return (
@@ -387,7 +388,7 @@ export const CommandCenter = () => {
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
                           {camp.brandPartner}
                         </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getStatusBadgeStyle(camp.status)}`}>
                           {camp.status}
                         </span>
                       </div>
