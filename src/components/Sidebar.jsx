@@ -6,7 +6,6 @@ import {
   CalendarCheck, 
   FileText, 
   AlertTriangle,
-  RotateCcw,
   Sparkles,
   ChevronDown,
   Database,
@@ -30,7 +29,6 @@ export const Sidebar = () => {
     pendingApprovals, 
     activeBlockers,
     emptyKolSlots,
-    resetAllData,
     isMobileSidebarOpen,
     setIsMobileSidebarOpen,
     setIsCloudModalOpen,
@@ -274,22 +272,6 @@ export const Sidebar = () => {
             </div>
             <span className={`w-2 h-2 rounded-full ${isCloudConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
           </button>
-
-          {/* Reset Demo Data button (Super Admin only or dev) */}
-          {isSuperAdmin && (
-            <button
-              onClick={() => {
-                if (window.confirm("Kembalikan seluruh data ke mock data awal (reset status, approvals, akun, check-ins)?")) {
-                  resetAllData();
-                }
-              }}
-              className="mt-2 w-full flex items-center justify-center gap-1.5 py-1 text-[11px] text-slate-400 hover:text-white hover:bg-white/5 rounded transition-colors"
-              title="Reset data ke seed awal"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>Reset Data Awal</span>
-            </button>
-          )}
         </div>
       </aside>
     </>

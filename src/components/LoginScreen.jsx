@@ -5,16 +5,13 @@ import {
   Eye, 
   EyeOff, 
   LogIn, 
-  ShieldCheck, 
-  Sparkles, 
   AlertCircle,
-  CheckCircle2,
-  ArrowRight
+  ShieldCheck
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const LoginScreen = () => {
-  const { users, login } = useApp();
+  const { login } = useApp();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -40,13 +37,6 @@ export const LoginScreen = () => {
         setIsLoading(false);
       }
     }, 300);
-  };
-
-  const handleQuickLogin = (u, p) => {
-    setUsername(u);
-    setPassword(p);
-    setErrorMsg('');
-    login(u, p);
   };
 
   return (
@@ -157,59 +147,16 @@ export const LoginScreen = () => {
             </button>
           </form>
 
-          {/* Quick 1-Click Demo Login for Testing */}
-          <div className="pt-3 border-t border-slate-100">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-[#F26522]" />
-                1-Click Quick Access (Testing / Demo)
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 text-[11px]">
-              {/* Riki Super Admin Button */}
-              <button
-                type="button"
-                onClick={() => handleQuickLogin('riki', 'riki123')}
-                className="col-span-2 p-2 bg-[#1B365D]/5 hover:bg-[#1B365D]/10 border border-[#1B365D]/20 rounded-xl text-left flex items-center justify-between transition-colors group"
-              >
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-[#1B365D] text-amber-300 font-bold text-xs flex items-center justify-center">
-                    👑
-                  </div>
-                  <div>
-                    <span className="font-bold text-slate-900 block leading-tight">Riki (Super Admin)</span>
-                    <span className="text-[10px] text-slate-500">Akses Penuh Seluruh Modul</span>
-                  </div>
-                </div>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-800 transition-transform group-hover:translate-x-0.5" />
-              </button>
-
-              {/* Team Members */}
-              {users.filter(u => !u.isSuperAdmin).map((member) => (
-                <button
-                  key={member.id}
-                  type="button"
-                  onClick={() => handleQuickLogin(member.username, member.password)}
-                  className="p-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-left transition-colors flex items-center gap-2"
-                >
-                  <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0">
-                    {member.avatar}
-                  </div>
-                  <div className="min-w-0">
-                    <span className="font-bold text-slate-800 block text-[11px] truncate">{member.name}</span>
-                    <span className="text-[9px] text-slate-400 block truncate">{member.roleLabel}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#1B365D]" />
+            <span>Butuh akses atau reset password? Hubungi <strong>Riki (Head of Marketing)</strong>.</span>
           </div>
 
         </div>
 
         {/* Footer info */}
         <div className="p-3 bg-slate-50 border-t border-slate-100 text-center text-[10px] text-slate-400">
-          Dilindungi oleh Yen's Role-Based Access Control (RBAC) &bull; Nov 2026
+          Yen's Baby &amp; Kid Shop &bull; Marketing Command Center (RBAC Protected)
         </div>
 
       </div>
